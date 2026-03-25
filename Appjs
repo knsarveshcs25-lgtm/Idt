@@ -1,0 +1,62 @@
+cd client
+npm create vite@latest
+npm install axios react-router-dom
+
+import axios from "axios";
+
+export const api = axios.create({
+  baseURL: "http://localhost:5000/api/v1",
+});
+import { useEffect, useState } from "react";
+import { api } from "../api";
+
+export default function Home() {
+  const [habits, setHabits] = useState([]);
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const load = async () => {
+    const res = await api.get("/habits");
+    setHabits(res.data);
+  };
+
+  const complete = async (id) => {
+    const today = new Date().toISOString().split("T")[0];
+    await api.post(`/habits/${id}/complete`, { date: today });
+    load();
+  };
+
+  return (
+    <div className="p-4">
+      {habits.map((h) => (
+        <div key={h.id} className="flex overflow-x-auto mb-2">
+          <span className="w-32">{h.name}</span>
+
+          {[...Array(31)].map((_, i) => (
+            <button
+              key={i}
+              onClick={() => complete(h.id)}
+              className="w-8 h-8 border m-1"
+            >
+              {i + 1}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+function analyzeHabits(data) {
+  const consistency =
+    data.filter((d) => d.completed).length / data.length;
+
+  return {
+    score: Math.round(consistency * 100),
+    suggestion:
+      consistency < 0.5
+        ? "Start with smaller habits"
+        : "Increase difficulty gradually",
+  };
+}
